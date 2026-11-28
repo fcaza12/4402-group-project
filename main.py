@@ -16,6 +16,9 @@ def main():
         print("4. Add doctor")
         print("5. Remove doctor")
         print("6. Display doctors")
+        print("7. Add department")
+        print("8. Remove department")
+        print("9. Display departments")
         print("0. Exit")
 
         userInput = input("Enter option: ").strip()
@@ -34,21 +37,64 @@ def main():
                     except ValueError:
                         print("invalid input.")
                 case 3:
-                    userInput = input("Enter patient ID: ").strip();
+                    userInput = input("Enter patient ID: ").strip()
                     try:
                         id = int(userInput)
                         patient : database.Patient = database.grabPatient(id)
                         print(patient.patient_name)
                         print(patient.patient_email)
                         print(patient.patient_dob)
+                        if patient.patient_is_male == 0:
+                            print("Female")
+                        else:
+                            print("Male")
                     except ValueError:
                         print("invalid input.")
                 case 4:
                     doctor = getDoctorData()
                     database.insertDoctor(doctor)
+                case 5:
+                    userInput = input("Enter doctor ID: ").strip()
+                    try:
+                         id = int(userInput)
+                         database.deleteDoctor(id)
+                    except ValueError:
+                        print("invalid input.")
+                case 6:
+                    userInput = input("Enter doctor ID: ").strip()
+                    try:
+                        id = int(userInput)
+                        doctor = database.grabDoctor(id)
+                        print(doctor.doctor_name)
+                        print(doctor.doctor_email)
+                        print(doctor.doctor_dob)
+                        if doctor.doctor_is_male == 0:
+                            print("Female")
+                        else:
+                            print("Male")
+                        print(doctor.doctor_salary)
+                        print(doctor.doctor_dept)
+                    except ValueError:
+                        print("invalid input.")
+                case 7:
+                    dept = database.Dept()
+                    userInput = input("Enter department name: ").strip()
+                    dept.dept_name = userInput
+                    userInput = input("Enter department building wing: ").strip()
+                    dept.dept_building_wing = userInput
+                    userInput = input("Enter department budget: ").strip()
+                    dept.dept_budget = userInput
+                    database.insertDept(dept)
+                case 8:
+                    userInput = input("Enter department name: ").strip()
+                    database.deleteDepartment(userInput)
+                case 9:
+                    userInput = input("Enter department name: ").strip()
+                    dept = database.getDepartment(userInput)
+                    print(dept.dept_building_wing)
+                    print(dept.dept_budget)
                 case 0:
                     running = False
-
                 case _:
                     print("invalid input.")
 
@@ -99,6 +145,12 @@ def getDoctorData() -> database.Doctor:
     d1.doctor_is_male = userInput
     userInput = input("Enter doctor department name: ").strip()
     d1.doctor_dept = userInput
+    userInput = input("Enter doctor salary: ").strip()
+    try:
+        d1.doctor_salary = int(userInput)
+    except ValueError:
+        print("invalid input. assuming 100,000")
+        d1.doctor_salary = 100000
     return d1
 
 # Press the green button in the gutter to run the script.
