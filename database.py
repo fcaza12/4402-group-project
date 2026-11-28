@@ -110,6 +110,44 @@ def insertDoctor(doctor : Doctor) -> Doctor:
         print(f"SQLite error: {e}")
         return Doctor()
 
+def deletePatient(patientID : int) :
+    if not databaseInitialized:
+        return
+    try:
+        cursor = conn.execute(
+            """
+            DELETE FROM patients WHERE patient_id = ?
+            """,
+            (patientID,),
+        )
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+
+def grabPatient(patientID : int) -> Patient:
+    if not databaseInitialized:
+        return
+    try:
+        cursor = conn.execute(
+            """
+            SELECT patient_name, patient_email, patient_dob, patient_is_male FROM patients WHERE patient_id = ?
+            """,
+            (patientID,),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return Patient()
+        else:
+            patient = Patient()
+            patient.patient_id = patientID
+            patient.patient_name = row[0]
+            patient.patient_email = row[1]
+            patient.patient_dob = row[2]
+            patient.patient_is_male = row[3]
+            return patient
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        return Patient()
+
 def insertDept(dept : Dept) -> Dept:
     if not databaseInitialized:
         return Dept()
