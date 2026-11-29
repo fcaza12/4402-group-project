@@ -1,6 +1,7 @@
 import sqlite3
 
 from datetime import date
+from enum import Enum
 
 databaseInitialized = False
 
@@ -70,8 +71,50 @@ def insertPatient(patient : Patient) -> Patient:
         print(f"SQLite error: {e}")
         return Patient()
 
+def updatePatient(patient: Patient) -> Patient:
+    if patient.patient_id is None:
+        raise ValueError("patient id is None")
+    try:
+        conn = sqlite3.connect('database.db')
+        if patient.patient_name is not None:
+            cursor = conn.execute(
+                """
+                UPDATE patients SET patient_name = ? WHERE patient_id = ?
+                """,
+                (patient.patient_name, patient.patient_id),
+            )
+        if patient.patient_email is not None:
+            cursor = conn.execute(
+                """
+                UPDATE patients SET patient_email = ? WHERE patient_id = ?
+                """,
+                (patient.patient_email, patient.patient_id),
+            )
+        if patient.patient_dob is not None:
+            cursor = conn.execute(
+                """
+                UPDATE patients SET patient_dob = ? WHERE patient_id = ?
+                """,
+                (patient.patient_dob, patient.patient_id),
+            )
+        if patient.patient_is_male is not None:
+            cursor = conn.execute(
+                """
+                UPDATE patients SET patient_is_male = ? WHERE patient_id = ?
+                """,
+                (patient.patient_is_male, patient.patient_id),
+            )
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
 
-def insertDoctor(doctor : Doctor) -> Doctor:
+def insertDoctor(doctor : Doctor):
+
+    if doctor.doctor_dept is None:
+        raise ValueError("Tried to insert doctor with no department field.")
+    if not departmentExists(doctor.doctor_dept):
+        print("Tried to insert doctor with invalid department field.")
+        raise sqlite3.IntegrityError("Tried to insert doctor with invalid department field.")
 
     try:
         conn = sqlite3.connect('database.db')
@@ -93,7 +136,7 @@ def insertDoctor(doctor : Doctor) -> Doctor:
         exists = (cursor.fetchone() is not None)
 
         if not exists:
-            print("tried to add a doctor to dept : ", doctor.doctor_dept, "that does not exist.")
+            raise sqlite3.IntegrityError(f"Tried to add doctor to department {doctor.doctor_dept} that does not exist.")
         else:
             cursor = conn.execute(
                 """
@@ -110,6 +153,59 @@ def insertDoctor(doctor : Doctor) -> Doctor:
         print(f"SQLite error: {e}")
         return Doctor()
 
+def updateDoctor(doctor: Doctor):
+    if doctor.doctor_id is None:
+        raise ValueError("doctor_id is None")
+    try:
+        conn = sqlite3.connect('database.db')
+        if doctor.doctor_name is not None:
+            cursor = conn.execute(
+                """
+                UPDATE doctors SET doctor_name = ? WHERE doctor_id = ?
+                """,
+                (doctor.doctor_name, doctor.doctor_id),
+            )
+        if doctor.doctor_email is not None:
+            cursor = conn.execute(
+                """
+                UPDATE doctors SET doctor_email = ? WHERE doctor_id = ?
+                """,
+                (doctor.doctor_email, doctor.doctor_id),
+            )
+        if doctor.doctor_dob is not None:
+            cursor = conn.execute(
+                """
+                UPDATE doctors SET doctor_dob = ? WHERE doctor_id = ?
+                """,
+                (doctor.doctor_dob, doctor.doctor_id),
+            )
+        if doctor.doctor_is_male is not None:
+            cursor = conn.execute(
+                """
+                UPDATE doctors SET doctor_is_male = ? WHERE doctor_id = ?
+                """,
+                (doctor.doctor_is_male, doctor.doctor_id),
+            )
+        if doctor.doctor_salary is not None:
+            cursor = conn.execute(
+                """
+                UPDATE doctors SET doctor_salary = ? WHERE doctor_id = ?
+                """,
+                (doctor.doctor_salary, doctor.doctor_id),
+            )
+        if doctor.doctor_dept is not None:
+            if not departmentExists(doctor.doctor_dept):
+                raise sqlite3.IntegrityError("Tried to update a doctor's department to one that does not exist in the database.")
+            cursor = conn.execute(
+                """
+                UPDATE in_dept SET doctor_id = ? WHERE doctor_id = ?
+                """,
+                (doctor.doctor_dept, doctor.doctor_id),
+            )
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+
 def deletePatient(patientID : int) :
 
     try:
@@ -117,6 +213,12 @@ def deletePatient(patientID : int) :
         cursor = conn.execute(
             """
             DELETE FROM patients WHERE patient_id = ?
+            """,
+            (patientID,),
+        )
+        cursor = conn.execute(
+            """
+            DELETE FROM treats WHERE patient_id = ?
             """,
             (patientID,),
         )
@@ -133,9 +235,24 @@ def deleteDoctor(doctorID : int) :
             """,
             (doctorID,),
         )
+        cursor = conn.execute(
+            """
+            DELETE FROM treats WHERE doctor_id = ?
+            """,
+            (doctorID,),
+        )
+        cursor = conn.execute(
+            """
+            DELETE
+            FROM in_dept
+            WHERE doctor_id = ?
+            """,
+            (doctorID,),
+        )
         conn.commit()
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
+        raise e
 
 def grabPatient(patientID : int) -> Patient:
     try:
@@ -148,7 +265,7 @@ def grabPatient(patientID : int) -> Patient:
         )
         row = cursor.fetchone()
         if row is None:
-            return Patient()
+            raise sqlite3.IntegrityError("This patient ID is not valid.")
         else:
             patient = Patient()
             patient.patient_id = patientID
@@ -159,7 +276,7 @@ def grabPatient(patientID : int) -> Patient:
             return patient
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-        return Patient()
+        raise e
 
 def grabDoctor(doctorID : int) -> Doctor:
 
@@ -193,7 +310,7 @@ def grabDoctor(doctorID : int) -> Doctor:
         )
         row = cursor.fetchone()
         if row is None:
-            return doctor
+            raise sqlite3.IntegrityError("The doctor ID you attempted to query is not valid.")
         else:
             doctor.doctor_dept = row[0]
 
@@ -201,7 +318,7 @@ def grabDoctor(doctorID : int) -> Doctor:
 
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-        return Doctor()
+        return e
 
 def insertDept(dept : Dept) -> Dept:
 
@@ -221,9 +338,13 @@ def insertDept(dept : Dept) -> Dept:
 
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-        return Dept()
+        raise e
 
 def getDepartment(deptName : str) -> Dept:
+
+    if not departmentExists(deptName):
+        return Dept()
+
     try:
         conn = sqlite3.connect('database.db')
         cursor = conn.execute(
@@ -234,7 +355,7 @@ def getDepartment(deptName : str) -> Dept:
         )
         row = cursor.fetchone()
         if row is None:
-            return Dept()
+            raise sqlite3.IntegrityError(f"The dept name {deptName} does not exist in the database.")
         dept = Dept()
         dept.dept_name = deptName
         dept.dept_building_wing = row[0]
@@ -242,9 +363,13 @@ def getDepartment(deptName : str) -> Dept:
         return dept
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-        return Dept()
+        raise e
 
 def deleteDepartment(deptName : str) :
+
+    if not departmentExists(deptName):
+        return
+
     try:
         conn = sqlite3.connect('database.db')
         cursor = conn.execute(
@@ -256,6 +381,17 @@ def deleteDepartment(deptName : str) :
         conn.commit()
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
+        raise e
+
+def departmentExists(deptName : str) -> bool :
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.execute(
+            """SELECT 1 FROM depts WHERE dept_name = ? LIMIT 1""", (deptName,),
+        )
+        return (cursor.fetchone() is not None)
+    except sqlite3.Error as e:
+        return False
 
 def doctorTreatsPatient(patientID : int, doctorID : int):
 
@@ -271,8 +407,7 @@ def doctorTreatsPatient(patientID : int, doctorID : int):
         conn.commit()
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-
-
+        raise e
 
 def isCorrectFormat(dateString) -> bool :
     if len(dateString) != 10:

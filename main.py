@@ -1,3 +1,5 @@
+import sqlite3
+
 import database
 
 def main():
@@ -19,6 +21,7 @@ def main():
         print("7. Add department")
         print("8. Remove department")
         print("9. Display departments")
+        print("10. Update doctor")
         print("0. Exit")
 
         userInput = input("Enter option: ").strip()
@@ -38,44 +41,41 @@ def main():
                         print("invalid input.")
                 case 3:
                     userInput = input("Enter patient ID: ").strip()
-                    try:
-                        id = int(userInput)
-                        patient : database.Patient = database.grabPatient(id)
-                        print(patient.patient_name)
-                        print(patient.patient_email)
-                        print(patient.patient_dob)
-                        if patient.patient_is_male == 0:
-                            print("Female")
-                        else:
-                            print("Male")
-                    except ValueError:
-                        print("invalid input.")
+
+                    id = int(userInput)
+                    patient : database.Patient = database.grabPatient(id)
+                    print(patient.patient_name)
+                    print(patient.patient_email)
+                    print(patient.patient_dob)
+                    if patient.patient_is_male == 0:
+                        print("Female")
+                    else:
+                        print("Male")
+
                 case 4:
                     doctor = getDoctorData()
                     database.insertDoctor(doctor)
                 case 5:
                     userInput = input("Enter doctor ID: ").strip()
-                    try:
-                         id = int(userInput)
-                         database.deleteDoctor(id)
-                    except ValueError:
-                        print("invalid input.")
+
+                    id = int(userInput)
+                    database.deleteDoctor(id)
+
                 case 6:
                     userInput = input("Enter doctor ID: ").strip()
-                    try:
-                        id = int(userInput)
-                        doctor = database.grabDoctor(id)
-                        print(doctor.doctor_name)
-                        print(doctor.doctor_email)
-                        print(doctor.doctor_dob)
-                        if doctor.doctor_is_male == 0:
-                            print("Female")
-                        else:
-                            print("Male")
-                        print(doctor.doctor_salary)
-                        print(doctor.doctor_dept)
-                    except ValueError:
-                        print("invalid input.")
+
+                    id = int(userInput)
+                    doctor = database.grabDoctor(id)
+                    print(doctor.doctor_name)
+                    print(doctor.doctor_email)
+                    print(doctor.doctor_dob)
+                    if doctor.doctor_is_male == 0:
+                        print("Female")
+                    else:
+                        print("Male")
+                    print(doctor.doctor_salary)
+                    print(doctor.doctor_dept)
+
                 case 7:
                     dept = database.Dept()
                     userInput = input("Enter department name: ").strip()
@@ -93,6 +93,15 @@ def main():
                     dept = database.getDepartment(userInput)
                     print(dept.dept_building_wing)
                     print(dept.dept_budget)
+                case 10:
+                    userInput = input("Enter doctor ID: ").strip()
+                    id = int(userInput)
+                    doctor = database.grabDoctor(id)
+                    if doctor.doctor_id is None:
+                        print("invalid doctor ID.")
+                        continue
+                    doctor = getDoctorData()
+                    database.updateDoctor(doctor)
                 case 0:
                     running = False
                 case _:
@@ -100,54 +109,50 @@ def main():
 
         except ValueError:
             print("invalid input.")
+            continue
+        except sqlite3.Error as e:
+            continue
+
+def ask(prompt : str):
+    value = input(prompt).strip()
+    return value or None
 
 def getPatientData() -> database.Patient:
     p1 : database.Patient = database.Patient()
-    userInput = input("Enter patient name: ").strip()
+    userInput = ask("Enter patient name: ")
     p1.patient_name = userInput
-    userInput = input("Enter patient email: ").strip()
+    userInput = ask("Enter patient email: ")
     p1.patient_email = userInput
-    userInput = input("Enter patient dob: ").strip()
-    if not database.isCorrectFormat(userInput):
-        print("invalid input. assuming 2000-01-01.")
-        userInput = "2000-01-01"
+    userInput = ask("Enter patient dob: ")
     p1.patient_dob = userInput
-    userInput = input("Enter patient gender (M/F): ").strip()
+    userInput = ask("Enter patient gender (M/F): ")
     if(userInput == "M"):
         userInput = 1
     elif (userInput == "F"):
         userInput = 0
-    else:
-        print("invalid input. assuming male.")
-        userInput = 1
     p1.patient_is_male = userInput
     return p1
 
 def getDoctorData() -> database.Doctor:
     d1 : database.Doctor = database.Doctor()
-    userInput = input("Enter doctor name: ").strip()
+    userInput = ask("Enter doctor name: ")
     d1.doctor_name = userInput
-    userInput = input("Enter doctor email: ").strip()
+    userInput = ask("Enter doctor email: ")
     d1.doctor_email = userInput
-    userInput = input("Enter doctor dob: ").strip()
-    if not database.isCorrectFormat(userInput):
-        print("invalid input. assuming 2000-01-01.")
-        userInput = "2000-01-01"
+    userInput = ask("Enter doctor dob: ")
     d1.doctor_dob = userInput
-    userInput = input("Enter doctor gender (M/F): ").strip()
+    userInput = ask("Enter doctor gender (M/F): ")
     if(userInput == "M"):
         userInput = 1
     elif (userInput == "F"):
         userInput = 0
-    else:
-        print("invalid input. assuming male.")
-        userInput = 1
     d1.doctor_is_male = userInput
-    userInput = input("Enter doctor department name: ").strip()
+    userInput = ask("Enter doctor department name: ").strip()
     d1.doctor_dept = userInput
-    userInput = input("Enter doctor salary: ").strip()
+    userInput = ask("Enter doctor salary: ").strip()
     try:
-        d1.doctor_salary = int(userInput)
+        if userInput is not None:
+            d1.doctor_salary = int(userInput)
     except ValueError:
         print("invalid input. assuming 100,000")
         d1.doctor_salary = 100000
