@@ -52,7 +52,7 @@ def seedDoctors():
 def seedTreats():
     for _ in range(len(patients)):
         patient: database.Patient = patients[_]
-        print(_)
+    #    print(_)
         for __ in range(random.randint(1, 3)):
             doctor: database.Doctor = doctors[random.randint(0, len(doctors) - 1)]
             database.doctorNowTreatsPatient(patient.patient_id, doctor.doctor_id)
