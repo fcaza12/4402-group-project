@@ -28,6 +28,7 @@ def main():
         print("14. get patients treated by a doctor from ID.")
         print("15. set doctor to no longer treat patient.")
         print("16. does doctor treat patient?")
+        print("17. list all departments.")
         print("0. Exit")
 
         userInput = input("Enter option: ").strip()
@@ -155,6 +156,10 @@ def main():
                         print("yes.")
                     else:
                         print("no.")
+                case 17:
+                    depts = database.listofDepartments()
+                    for dept in depts:
+                        print(dept.dept_name, " ", dept.dept_building_wing, " ", dept.dept_budget)
                 case 0:
                     running = False
                 case _:

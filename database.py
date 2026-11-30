@@ -544,6 +544,27 @@ def getPatientsTreatedByDoctor(doctorID : int) -> list[Patient]:
         print(f"SQLite error: {e}")
         raise e
 
+def listofDepartments() -> list[Dept]:
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.execute(
+            """
+            SELECT dept_name, dept_building_wing, dept_budget FROM depts
+            """
+        )
+        rows = cursor.fetchall()
+        departments = []
+        for row in rows:
+            dept = Dept()
+            dept.dept_name = row[0]
+            dept.dept_building_wing = row[1]
+            dept.dept_budget = row[2]
+            departments.append(dept)
+        return departments
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+
 def isCorrectFormat(dateString) -> bool :
     if len(dateString) != 10:
         return False
