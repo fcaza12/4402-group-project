@@ -451,7 +451,24 @@ def departmentExists(deptName : str) -> bool :
     except sqlite3.Error as e:
         return False
 
-def doctorTreatsPatient(patientID : int, doctorID : int):
+def doctorTreatsPatient(patientID: int, doctorID: int) -> bool :
+    if not patientExists(patientID):
+        return False
+    if not doctorExists(doctorID):
+        return False
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.execute(
+            """
+            SELECT 1 FROM treats WHERE doctor_id = ? AND patient_id = ? LIMIT 1
+            """,
+            (doctorID, patientID),
+        )
+        return (cursor.fetchone() is not None)
+    except sqlite3.Error as e:
+        return False
+
+def doctorNowTreatsPatient(patientID : int, doctorID : int):
 
     if not doctorExists(doctorID):
         print("doctor does not exist at id: ", doctorID)
@@ -471,6 +488,60 @@ def doctorTreatsPatient(patientID : int, doctorID : int):
             (patientID, doctorID),
         )
         conn.commit()
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+
+def doctorNoLongerTreatsPatient(patientID : int, doctorID : int):
+    if not doctorExists(doctorID):
+        print("doctor does not exist at id: ", doctorID)
+        return
+
+    if not patientExists(patientID):
+        print("patient does not exist at id: ", patientID)
+        return
+
+    if not doctorExists(patientID, doctorID):
+        return
+
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.execute(
+            """
+            DELETE FROM treats WHERE patient_id = ? AND doctor_id = ?
+            """,
+            (patientID, doctorID),
+        )
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+
+def getPatientsTreatedByDoctor(doctorID : int) -> list[Patient]:
+    if not doctorExists(doctorID):
+        return None
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.execute(
+            """
+            SELECT patient_id, patient_name, patient_email, patient_dob, patient_is_male
+            FROM patients
+            WHERE patient_id in (SELECT patient_id FROM treats WHERE doctor_id = ?)
+            ORDER BY patient_name
+            """,
+            (doctorID,),
+        )
+        rows = cursor.fetchall()
+        patients = []
+        for row in rows:
+            patient = Patient()
+            patient.patient_id = row[0]
+            patient.patient_name = row[1]
+            patient.patient_email = row[2]
+            patient.patient_dob = row[3]
+            patient.patient_is_male = row[4]
+            patients.append(patient)
+        return patients
+
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e

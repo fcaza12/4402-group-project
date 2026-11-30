@@ -25,6 +25,9 @@ def main():
         print("11. Update patient")
         print("12. Clear database")
         print("13. set doctor to treat patient")
+        print("14. get patients treated by a doctor from ID.")
+        print("15. set doctor to no longer treat patient.")
+        print("16. does doctor treat patient?")
         print("0. Exit")
 
         userInput = input("Enter option: ").strip()
@@ -124,7 +127,34 @@ def main():
                     docid = int(userInput)
                     userInput = ask("patient id: ")
                     patid = int(userInput)
-                    database.doctorTreatsPatient(patid, docid)
+                    database.doctorNowTreatsPatient(patid, docid)
+                case 14:
+                    userInput = ask("doctor id: ")
+                    docID = int(userInput)
+                    patients = database.getPatientsTreatedByDoctor(docID)
+                    for patient in patients:
+                        print("Patient: ",
+                              patient.patient_id, " ",
+                              patient.patient_name, " ",
+                              patient.patient_dob, " ",
+                              patient.patient_email, " ",
+                              patient.patient_is_male)
+                case 15:
+                    userInput = ask("doctor id: ")
+                    docID = int(userInput)
+                    userInput = ask("patient id: ")
+                    patID = int(userInput)
+                    database.doctorNoLongerTreatsPatient(patID, docID)
+                case 16:
+                    userInput = ask("doctor id: ")
+                    docID = int(userInput)
+                    userInput = ask("patient id: ")
+                    patID = int(userInput)
+                    treatsPatient : bool = database.doctorTreatsPatient(patID, docID)
+                    if(treatsPatient):
+                        print("yes.")
+                    else:
+                        print("no.")
                 case 0:
                     running = False
                 case _:
