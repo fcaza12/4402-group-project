@@ -36,25 +36,26 @@ def connect():
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
-def initDB() :
+def runSql(path):
     conn = connect()
-    print('Initializing database...')
-    with open("schema.sql", "r") as file:
+
+    with open(path) as file:
         text = file.read()
         conn.executescript(text)
-        global databaseInitialized
-        databaseInitialized = True
+
     conn.close()
+
+def initDB() :
+    print('Initializing database...')
+    runSql("sql/schema.sql")
+    global databaseInitialized
+    databaseInitialized = True
 
 
 def destroyDB() :
-    conn = connect()
-    with open("clear.sql", "r") as file:
-        text = file.read()
-        conn.executescript(text)
-        global databaseInitialized
-        databaseInitialized = False
-    conn.close()
+    runSql("sql/clear.sql")
+    global databaseInitialized
+    databaseInitialized = False
 
 def insertPatient(patient : Patient) -> Patient:
     Patient()
@@ -659,10 +660,8 @@ def isCorrectFormat(dateString) -> bool :
 
 def clearDatabase():
     try:
-        with sqlite3.connect("database.db") as conn:
-            with open("clear.sql", "r") as f:
-                conn.executescript(f.read())
-                initDB()
+        destroyDB()
+        initDB()
 
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
