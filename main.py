@@ -1,11 +1,8 @@
 import sqlite3
-
 import database
 
 def main():
-    print('Hello World')
     database.initDB()
-    print(database.databaseInitialized)
     running = True
 
     while(running):
@@ -50,6 +47,8 @@ def receptionist():
             print("4. display patients treated by a doctor from ID.")
             print("5. display all departments.")
             print("6. display if doctor treats patient.")
+            print("7. display all patients.")
+            print("8. display all doctors.")
             print("0. back")
             userInput = ask("Enter a number: ")
             choice = int(userInput)
@@ -66,6 +65,10 @@ def receptionist():
                     displayAllDepartments()
                 case 6:
                     displayDoctorTreatsPatient()
+                case 7:
+                    displayAllPatients()
+                case 8:
+                    displayAllDoctors()
                 case 0:
                     running = False
                 case _:
@@ -97,7 +100,9 @@ def administrator():
             print("12. display all departments.")
             print("13. display patients treated by a doctor from ID.")
             print("14. display if doctor treats patient.")
-            print("15. clear database")
+            print("15. display all patients.")
+            print("16. display all doctors.")
+            print("17. clear database")
             print("0. back")
             userInput = ask("Enter a number: ")
             choice = int(userInput)
@@ -131,6 +136,10 @@ def administrator():
                 case 14:
                     displayDoctorTreatsPatient()
                 case 15:
+                    displayAllPatients()
+                case 16:
+                    displayAllDoctors()
+                case 17:
                     database.clearDatabase()
                     print("database cleared.")
                 case 0:
@@ -158,6 +167,8 @@ def doctor():
             print("6. display doctor")
             print("7. display department")
             print("8. display all departments.")
+            print("9. display all patients.")
+            print("10. display all doctors.")
             print("0. back")
             userInput = ask("Enter a number: ")
             choice = int(userInput)
@@ -178,6 +189,10 @@ def doctor():
                     displayDepartment()
                 case 8:
                     displayAllDepartments()
+                case 9:
+                    displayAllPatients()
+                case 10:
+                    displayAllDoctors()
                 case 0:
                     running = False
                 case _:
@@ -280,6 +295,27 @@ def displayAllDepartments():
     for dept in depts:
         print(dept.dept_name, " ", dept.dept_building_wing, " ", dept.dept_budget)
 
+def displayAllPatients():
+    patients = database.listOfPatients()
+    for patient in patients:
+        print("Patient: ",
+              patient.patient_id, " ",
+              patient.patient_name, " ",
+              patient.patient_dob, " ",
+              patient.patient_email, " ",
+              patient.patient_is_male)
+
+def displayAllDoctors():
+    doctors = database.listOfDoctors()
+    for doctor in doctors:
+        print("Doctor: ",
+              doctor.doctor_id, " ",
+              doctor.doctor_name, " ",
+              doctor.doctor_dob, " ",
+              doctor.doctor_email, " ",
+              doctor.doctor_is_male, " ",
+              doctor.doctor_salary)
+
 def startTreating():
     userInput = ask("doctor id: ")
     docid = int(userInput)
@@ -298,6 +334,7 @@ def displayPatientsOfDoctor():
     userInput = ask("doctor id: ")
     docID = int(userInput)
     patients = database.getPatientsTreatedByDoctor(docID)
+    print("printing patients of doctor ", len(patients))
     for patient in patients:
         print("Patient: ",
               patient.patient_id, " ",

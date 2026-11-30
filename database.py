@@ -559,6 +559,7 @@ def getPatientsTreatedByDoctor(doctorID : int) -> list[Patient]:
             patient.patient_dob = row[3]
             patient.patient_is_male = row[4]
             patients.append(patient)
+        print("getting patients treats by doctor. size: ", len(patients))
         return patients
 
     except sqlite3.Error as e:
@@ -584,6 +585,57 @@ def listofDepartments() -> list[Dept]:
             dept.dept_budget = row[2]
             departments.append(dept)
         return departments
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+    finally:
+        conn.close()
+
+def listOfPatients() -> list[Patient]:
+    conn = connect()
+    try:
+        cursor = conn.execute(
+            """
+            SELECT patient_id, patient_name, patient_email, patient_dob, patient_is_male FROM patients
+            """
+        )
+        rows = cursor.fetchall()
+        patients = []
+        for row in rows:
+            patient = Patient()
+            patient.patient_id = row[0]
+            patient.patient_name = row[1]
+            patient.patient_email = row[2]
+            patient.patient_dob = row[3]
+            patient.patient_is_male = row[4]
+            patients.append(patient)
+        return patients
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+    finally:
+        conn.close()
+
+def listOfDoctors() -> list[Doctor]:
+    conn = connect()
+    try:
+        cursor = conn.execute(
+            """
+            SELECT doctor_id, doctor_name, doctor_email, doctor_dob, doctor_is_male, doctor_salary FROM doctors
+            """
+        )
+        rows = cursor.fetchall()
+        doctors = []
+        for row in rows:
+            doctor = Doctor()
+            doctor.doctor_id = row[0]
+            doctor.doctor_name = row[1]
+            doctor.doctor_email = row[2]
+            doctor.doctor_dob = row[3]
+            doctor.doctor_is_male = row[4]
+            doctor.doctor_salary = row[5]
+            doctors.append(doctor)
+        return doctors
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e
