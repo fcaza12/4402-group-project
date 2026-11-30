@@ -1,4 +1,4 @@
-import database
+# Reset the database and create fixed mock dataimport database
 from faker import Faker
 import random
 
@@ -55,3 +55,10 @@ def seedTreats():
         for __ in range(random.randint(1, 3)):
             doctor: database.Doctor = doctors[random.randint(0, len(doctors) - 1)]
             database.doctorNowTreatsPatient(patient.patient_id, doctor.doctor_id)
+
+def main():
+    print("Hello")
+
+# Press the green button in the gutter to run the script.
+if __name__ == '__main__':
+    main()
