@@ -77,6 +77,7 @@ def updatePatient(patient: Patient) -> Patient:
     try:
         conn = sqlite3.connect('database.db')
         if patient.patient_name is not None:
+            print("Updating patient name...")
             cursor = conn.execute(
                 """
                 UPDATE patients SET patient_name = ? WHERE patient_id = ?
@@ -104,6 +105,7 @@ def updatePatient(patient: Patient) -> Patient:
                 """,
                 (patient.patient_is_male, patient.patient_id),
             )
+        conn.commit()
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e
@@ -202,6 +204,7 @@ def updateDoctor(doctor: Doctor):
                 """,
                 (doctor.doctor_dept, doctor.doctor_id),
             )
+        conn.commit()
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e
@@ -334,6 +337,43 @@ def insertDept(dept : Dept) -> Dept:
 
         conn.commit()
         print("new dept name: ", dept.dept_name)
+        return dept
+
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+
+def updateDept(dept : Dept) -> Dept:
+
+    if(dept.dept_name is None):
+        print("tried to update a department without providing a name")
+        return Dept()
+
+    if not departmentExists(dept.dept_name):
+        print(f"tried to update a department \"{dept.dept_name}\" that does not exist")
+        return Dept()
+
+    try:
+        conn = sqlite3.connect('database.db')
+
+        if dept.dept_building_wing is not None:
+            cursor = conn.execute(
+                """
+                UPDATE depts SET dept_building_wing = ? WHERE dept_name = ?
+                """,
+                (dept.dept_building_wing, dept.dept_name,),
+            )
+
+        if dept.dept_budget is not None:
+            cursor = conn.execute(
+                """
+                UPDATE depts SET dept_budget = ? WHERE dept_name = ?
+                """,
+                (dept.dept_budget, dept.dept_name,),
+            )
+
+        conn.commit()
+
         return dept
 
     except sqlite3.Error as e:

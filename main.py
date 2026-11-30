@@ -22,6 +22,7 @@ def main():
         print("8. Remove department")
         print("9. Display departments")
         print("10. Update doctor")
+        print("11. Update patient")
         print("0. Exit")
 
         userInput = input("Enter option: ").strip()
@@ -101,7 +102,18 @@ def main():
                         print("invalid doctor ID.")
                         continue
                     doctor = getDoctorData()
+                    doctor.doctor_id = id
                     database.updateDoctor(doctor)
+                case 11:
+                    userInput = input("Enter patient ID: ").strip()
+                    id = int(userInput)
+                    patient = database.grabPatient(id)
+                    if patient.patient_id is None:
+                        print("invalid patient ID.")
+                        continue
+                    patient = getPatientData()
+                    patient.patient_id = id
+                    database.updatePatient(patient)
                 case 0:
                     running = False
                 case _:
@@ -119,6 +131,7 @@ def ask(prompt : str):
 
 def getPatientData() -> database.Patient:
     p1 : database.Patient = database.Patient()
+    print("enter fields. press enter if you wish to keep a field blank.")
     userInput = ask("Enter patient name: ")
     p1.patient_name = userInput
     userInput = ask("Enter patient email: ")
