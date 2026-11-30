@@ -478,6 +478,10 @@ def doctorNowTreatsPatient(patientID : int, doctorID : int):
         print("patient does not exist at id: ", patientID)
         return
 
+    if doctorTreatsPatient(patientID, doctorID):
+        print("doctor already treats this patient.")
+        return
+
     try:
         conn = sqlite3.connect('database.db')
         cursor = conn.execute(
@@ -493,15 +497,8 @@ def doctorNowTreatsPatient(patientID : int, doctorID : int):
         raise e
 
 def doctorNoLongerTreatsPatient(patientID : int, doctorID : int):
-    if not doctorExists(doctorID):
-        print("doctor does not exist at id: ", doctorID)
-        return
 
-    if not patientExists(patientID):
-        print("patient does not exist at id: ", patientID)
-        return
-
-    if not doctorExists(patientID, doctorID):
+    if not doctorTreatsPatient(patientID, doctorID):
         return
 
     try:
@@ -512,6 +509,7 @@ def doctorNoLongerTreatsPatient(patientID : int, doctorID : int):
             """,
             (patientID, doctorID),
         )
+        conn.commit()
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e
