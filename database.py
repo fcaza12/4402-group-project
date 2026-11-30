@@ -345,10 +345,6 @@ def insertDept(dept : Dept) -> Dept:
 
 def updateDept(dept : Dept) -> Dept:
 
-    if(dept.dept_name is None):
-        print("tried to update a department without providing a name")
-        return Dept()
-
     if not departmentExists(dept.dept_name):
         print(f"tried to update a department \"{dept.dept_name}\" that does not exist")
         return Dept()
@@ -457,3 +453,14 @@ def isCorrectFormat(dateString) -> bool :
         return True
     except ValueError:
         return False
+
+def clearDatabase():
+    try:
+        with sqlite3.connect("database.db") as conn:
+            with open("clear.sql", "r") as f:
+                conn.executescript(f.read())
+                initDB()
+
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        return
