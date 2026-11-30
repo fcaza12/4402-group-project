@@ -10,6 +10,8 @@ class Patient:
     patient_email: str
     patient_dob: str
     patient_is_male: bool
+    def print(self):
+        print(f"Patient id: {self.patient_id} Name: {self.patient_name} Email: {self.patient_email} Date of birth: {self.patient_dob} Is Male: {self.patient_is_male}")
 
 class Doctor:
     doctor_id: int
@@ -19,11 +21,15 @@ class Doctor:
     doctor_is_male: bool
     doctor_salary: int
     doctor_dept: str
+    def print(self):
+        print(f"Patient id: {self.doctor_id} Name: {self.doctor_name} Email: {self.doctor_email} Date of birth: {self.doctor_dob} Is Male: {self.doctor_is_male} Salary: {self.doctor_salary} Department: {self.doctor_dept}")
 
 class Dept:
     dept_name: str
     dept_building_wing: str
     dept_budget: int
+    def print(self):
+        print(f"Department name: {self.dept_name} Building Wing: {self.dept_building_wing} Budget: {self.dept_budget}")
 
 def connect():
     conn = sqlite3.connect('database.db')
