@@ -1,7 +1,6 @@
 import sqlite3
 
 from datetime import date
-from enum import Enum
 
 databaseInitialized = False
 
@@ -69,7 +68,7 @@ def insertPatient(patient : Patient) -> Patient:
 
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-        return Patient()
+        raise e
 
 def updatePatient(patient: Patient) -> Patient:
     if patient.patient_id is None:
@@ -153,7 +152,7 @@ def insertDoctor(doctor : Doctor):
         return doctor
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-        return Doctor()
+        raise e
 
 def updateDoctor(doctor: Doctor):
     if doctor.doctor_id is None:
@@ -200,7 +199,7 @@ def updateDoctor(doctor: Doctor):
                 raise sqlite3.IntegrityError("Tried to update a doctor's department to one that does not exist in the database.")
             cursor = conn.execute(
                 """
-                UPDATE in_dept SET doctor_id = ? WHERE doctor_id = ?
+                UPDATE in_dept SET dept_name = ? WHERE doctor_id = ?
                 """,
                 (doctor.doctor_dept, doctor.doctor_id),
             )
@@ -321,7 +320,7 @@ def grabDoctor(doctorID : int) -> Doctor:
 
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
-        return e
+        raise e
 
 def doctorExists(doctorID : int) -> bool:
     try:
@@ -432,6 +431,12 @@ def deleteDepartment(deptName : str) :
         conn = sqlite3.connect('database.db')
         cursor = conn.execute(
             """
+            DELETE FROM in_dept WHERE dept_name = ?
+            """,
+            (deptName,),
+        )
+        cursor = conn.execute(
+            """
             DELETE FROM depts WHERE dept_name = ?
             """,
             (deptName,),
@@ -516,7 +521,7 @@ def doctorNoLongerTreatsPatient(patientID : int, doctorID : int):
 
 def getPatientsTreatedByDoctor(doctorID : int) -> list[Patient]:
     if not doctorExists(doctorID):
-        return None
+        return []
     try:
         conn = sqlite3.connect('database.db')
         cursor = conn.execute(

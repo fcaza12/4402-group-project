@@ -90,7 +90,7 @@ def main():
                     userInput = input("Enter department building wing: ").strip()
                     dept.dept_building_wing = userInput
                     userInput = input("Enter department budget: ").strip()
-                    dept.dept_budget = userInput
+                    dept.dept_budget = int(userInput)
                     database.insertDept(dept)
                 case 8:
                     userInput = input("Enter department name: ").strip()
@@ -209,12 +209,7 @@ def getDoctorData() -> database.Doctor:
     userInput = ask("Enter doctor department name: ").strip()
     d1.doctor_dept = userInput
     userInput = ask("Enter doctor salary: ").strip()
-    try:
-        if userInput is not None:
-            d1.doctor_salary = int(userInput)
-    except ValueError:
-        print("invalid input. assuming 100,000")
-        d1.doctor_salary = 100000
+    d1.doctor_salary = int(userInput)
     return d1
 
 # Press the green button in the gutter to run the script.
