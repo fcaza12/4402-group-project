@@ -24,6 +24,7 @@ def main():
         print("10. Update doctor")
         print("11. Update patient")
         print("12. Clear database")
+        print("13. set doctor to treat patient")
         print("0. Exit")
 
         userInput = input("Enter option: ").strip()
@@ -118,6 +119,12 @@ def main():
                 case 12:
                     database.clearDatabase()
                     print("database cleared.")
+                case 13:
+                    userInput = ask("doctor id: ")
+                    docid = int(userInput)
+                    userInput = ask("patient id: ")
+                    patid = int(userInput)
+                    database.doctorTreatsPatient(patid, docid)
                 case 0:
                     running = False
                 case _:

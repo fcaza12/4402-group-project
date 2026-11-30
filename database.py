@@ -323,6 +323,28 @@ def grabDoctor(doctorID : int) -> Doctor:
         print(f"SQLite error: {e}")
         return e
 
+def doctorExists(doctorID : int) -> bool:
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.execute(
+            """SELECT 1 FROM doctors WHERE doctor_id = ? LIMIT 1""", (doctorID,),
+        )
+        return (cursor.fetchone() is not None)
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+
+def patientExists(patientID : int) -> bool:
+    try:
+        conn = sqlite3.connect('database.db')
+        cursor = conn.execute(
+            """SELECT 1 FROM patients WHERE patient_id = ? LIMIT 1""", (patientID,),
+        )
+        return (cursor.fetchone() is not None)
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+
 def insertDept(dept : Dept) -> Dept:
 
     try:
@@ -430,6 +452,14 @@ def departmentExists(deptName : str) -> bool :
         return False
 
 def doctorTreatsPatient(patientID : int, doctorID : int):
+
+    if not doctorExists(doctorID):
+        print("doctor does not exist at id: ", doctorID)
+        return
+
+    if not patientExists(patientID):
+        print("patient does not exist at id: ", patientID)
+        return
 
     try:
         conn = sqlite3.connect('database.db')
