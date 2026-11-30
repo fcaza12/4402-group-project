@@ -1,7 +1,0 @@
--- Departments
-
--- Doctors
-
--- Patients
-
--- Treats

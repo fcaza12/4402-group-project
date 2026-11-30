@@ -1,5 +1,6 @@
-# This makes it so changes to the database don't get committed
+# This makes it so changes to the database don't get committed I think
 git update-index --no-assume-unchanged ${database.db}
 git update-index --assume-unchanged ${database.db}  # ignore further changes to a file
 
 /__pycache__
+/scripts/__pycache__

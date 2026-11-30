@@ -1,1 +1,4 @@
-# Clear the database
+# Clears the database
+import database
+
+database.clearDatabase()
