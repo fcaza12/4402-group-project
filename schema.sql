@@ -16,17 +16,18 @@ CREATE TABLE IF NOT EXISTS doctors (
 );
 
 CREATE TABLE IF NOT EXISTS depts (
-    dept_name TEXT PRIMARY KEY,
+    dept_name TEXT PRIMARY KEY NOT NULL,
     dept_building_wing TEXT NOT NULL,
     dept_budget INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS treats (
-    doctor_id INTEGER,
-    patient_id INTEGER
+    doctor_id INTEGER NOT NULL REFERENCES doctors(doctor_id) ON DELETE CASCADE, -- on delete: if a doctor is deleted, delete this row too
+    patient_id INTEGER NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE, -- on delete: if a patient is deleted, delete this row too
+    PRIMARY KEY (doctor_id, patient_id)
 );
 
 CREATE TABLE IF NOT EXISTS in_dept (
-    doctor_id INTEGER PRIMARY KEY,
-    dept_name TEXT NOT NULL
+    doctor_id INTEGER PRIMARY KEY REFERENCES doctors(doctor_id) ON DELETE CASCADE,
+    dept_name TEXT NOT NULL REFERENCES depts(dept_name) ON DELETE RESTRICT ON UPDATE CASCADE -- on delete: can't delete a department with doctors in it. on update: if a dept name changes, chagne it here too.
 );

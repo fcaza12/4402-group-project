@@ -94,7 +94,10 @@ def main():
                     database.insertDept(dept)
                 case 8:
                     userInput = input("Enter department name: ").strip()
-                    database.deleteDepartment(userInput)
+                    try:
+                        database.deleteDepartment(userInput)
+                    except sqlite3.IntegrityError:
+                        print("can't delete a department that still has doctors. reassign them first.")
                 case 9:
                     userInput = input("Enter department name: ").strip()
                     dept = database.getDepartment(userInput)
@@ -206,10 +209,10 @@ def getDoctorData() -> database.Doctor:
     elif (userInput == "F"):
         userInput = 0
     d1.doctor_is_male = userInput
-    userInput = ask("Enter doctor department name: ").strip()
+    userInput = ask("Enter doctor department name: ")
     d1.doctor_dept = userInput
-    userInput = ask("Enter doctor salary: ").strip()
-    d1.doctor_salary = int(userInput)
+    userInput = ask("Enter doctor salary: ")
+    d1.doctor_salary = int(userInput) if userInput is not None else None
     return d1
 
 # Press the green button in the gutter to run the script.
