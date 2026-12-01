@@ -1,7 +1,7 @@
--- Remove untreated patients from the database
-DELETE FROM patients as p
-WHERE NOT EXISTS (
+-- Remove doctors from the neurology department
+DELETE FROM doctors as d
+WHERE EXISTS (
     SELECT *
-    FROM treats as t
-    WHERE t.patient_id = p.patient_id
+    FROM in_dept as i
+    WHERE i.doctor_id = d.doctor_id AND i.dept_name = "neurology"
 )
