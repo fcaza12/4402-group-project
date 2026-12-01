@@ -47,11 +47,13 @@ def runSql(path, display=False):
                 print(text)
 
                 cursor = conn.execute(text)
-                
+
                 for row in cursor.fetchall():
                     print(row)
             else:
                 conn.executescript(text)
+            
+            conn.commit()
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e

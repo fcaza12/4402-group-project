@@ -1,11 +1,27 @@
 # Vibecoded TKinter Gui
+import os
 import sqlite3
+import subprocess
+import sys
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 import database
 
 GENDER_CHOICES = ["", "M", "F"]
+
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+
+# Runs scripts/runtests.py as a module (so it can import database/seed) and keeps
+# the console open afterwards so the output can be read.
+RUN_TESTS_CODE = """
+import runpy, traceback
+try:
+    runpy.run_module('scripts.runtests', run_name='__main__')
+except Exception:
+    traceback.print_exc()
+input('\\nPress Enter to close...')
+"""
 
 PATIENT_COLUMNS = ("ID", "Name", "Date of birth", "Email", "Gender")
 DOCTOR_COLUMNS = ("ID", "Name", "Date of birth", "Email", "Gender", "Salary", "Department")
@@ -88,8 +104,18 @@ class FormDialog(tk.Toplevel):
         if first:
             first.focus_set()
 
+        self.centerOver(parent)
         self.grab_set()
         self.wait_window()
+
+    def centerOver(self, parent):
+        self.withdraw()  # hide until positioned so it doesn't flash in the corner
+        self.update_idletasks()
+        w, h = self.winfo_reqwidth(), self.winfo_reqheight()
+        x = parent.winfo_rootx() + (parent.winfo_width() - w) // 2
+        y = parent.winfo_rooty() + (parent.winfo_height() - h) // 2
+        self.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        self.deiconify()
 
     def submit(self):
         self.result = {key: (var.get().strip() or None) for key, var in self.vars.items()}
@@ -156,8 +182,14 @@ class App(tk.Tk):
 
         right = ttk.Frame(frame)
         right.pack(side="left", fill="both", expand=True)
-        self.resultTitle = ttk.Label(right, text="Results", font=("Segoe UI", 12, "bold"))
-        self.resultTitle.pack(anchor="w", pady=(0, 8))
+        header = ttk.Frame(right)
+        header.pack(fill="x", pady=(0, 8))
+        self.resultTitle = ttk.Label(header, text="Results", font=("Segoe UI", 12, "bold"))
+        self.resultTitle.pack(side="left")
+        self.refreshButton = ttk.Button(header, text="⟳ Refresh", state="disabled",
+                                        command=lambda: self.run(self.refresh))
+        self.refreshButton.pack(side="right")
+        self.lastView = None
 
         tableFrame = ttk.Frame(right)
         tableFrame.pack(fill="both", expand=True)
@@ -173,6 +205,10 @@ class App(tk.Tk):
         # the table already scrolls with the wheel natively; add shift+wheel for left/right
         self.table.bind("<Shift-MouseWheel>",
                         lambda e: (self.table.xview_scroll(self.wheelSteps(e), "units"), "break")[1])
+
+    def refresh(self):
+        if self.lastView is not None:
+            self.showTable(*self.lastView)
 
     @staticmethod
     def wheelSteps(event):
@@ -195,8 +231,12 @@ class App(tk.Tk):
                 return
             widget = widget.master
 
-    def showTable(self, title, columns, rows):
-        self.resultTitle.config(text=f"{title} ({len(rows)})")
+    def showTable(self, title, columns, loadRows):
+        """loadRows is a function returning the rows, so Refresh can re-run the query."""
+        rows = loadRows()
+        self.lastView = (title, columns, loadRows)
+        self.refreshButton.config(state="normal")
+        self.resultTitle.config(text=f"{title}: {len(rows)} result{'' if len(rows) == 1 else 's'}")
         self.table.delete(*self.table.get_children())
         self.table["columns"] = columns
         for col in columns:
@@ -238,6 +278,8 @@ class App(tk.Tk):
             ("All patients", self.displayAllPatients),
             ("All doctors", self.displayAllDoctors),
             ("Clear database", self.clearDatabase),
+            ("Reseed database", self.reseedDatabase),
+            ("Run tests (new console)", self.runTests),
         ]
 
     def doctorActions(self):
@@ -266,6 +308,12 @@ class App(tk.Tk):
 
     def form(self, title, fields, note=None):
         return FormDialog(self, title, fields, note).result
+
+    def patientLabel(self, patientID):
+        return f"{database.grabPatient(patientID).patient_name} (#{patientID})"
+
+    def doctorLabel(self, doctorID):
+        return f"{database.grabDoctor(doctorID).doctor_name} (#{doctorID})"
 
     def memberChoices(self, label):
         """Dropdown entries like '12 - Jane Doe' for an ID field."""
@@ -336,7 +384,7 @@ class App(tk.Tk):
         if p is None:
             return
         p = database.insertPatient(p)
-        messagebox.showinfo("Added", f"Added patient #{p.patient_id}.", parent=self)
+        messagebox.showinfo("Added", f"Added patient {p.patient_name} (#{p.patient_id}).", parent=self)
 
     def updatePatient(self):
         ids = self.askId("Update patient", "Patient ID")
@@ -348,7 +396,7 @@ class App(tk.Tk):
             return
         p.patient_id = ids[0]
         database.updatePatient(p)
-        self.showTable("Patient", PATIENT_COLUMNS, [patientRow(database.grabPatient(ids[0]))])
+        self.showTable("Patient", PATIENT_COLUMNS, lambda id=ids[0]: [patientRow(database.grabPatient(id))])
 
     def removePatient(self):
         ids = self.askId("Remove patient", "Patient ID")
@@ -357,17 +405,18 @@ class App(tk.Tk):
         if not database.patientExists(ids[0]):
             messagebox.showerror("Not found", "No patient with that ID.", parent=self)
             return
+        label = self.patientLabel(ids[0])  # look up the name before it's deleted
         database.deletePatient(ids[0])
-        messagebox.showinfo("Removed", f"Removed patient #{ids[0]}.", parent=self)
+        messagebox.showinfo("Removed", f"Removed patient {label}.", parent=self)
 
     def displayPatient(self):
         ids = self.askId("Display patient", "Patient ID")
         if ids is None:
             return
-        self.showTable("Patient", PATIENT_COLUMNS, [patientRow(database.grabPatient(ids[0]))])
+        self.showTable("Patient", PATIENT_COLUMNS, lambda id=ids[0]: [patientRow(database.grabPatient(id))])
 
     def displayAllPatients(self):
-        self.showTable("All patients", PATIENT_COLUMNS, [patientRow(p) for p in database.listOfPatients()])
+        self.showTable("All patients", PATIENT_COLUMNS, lambda: [patientRow(p) for p in database.listOfPatients()])
 
     # ------------------------------------------------ doctor actions
 
@@ -376,7 +425,7 @@ class App(tk.Tk):
         if d is None:
             return
         d = database.insertDoctor(d)
-        messagebox.showinfo("Added", f"Added doctor #{d.doctor_id}.", parent=self)
+        messagebox.showinfo("Added", f"Added doctor {d.doctor_name} (#{d.doctor_id}).", parent=self)
 
     def updateDoctor(self):
         ids = self.askId("Update doctor", "Doctor ID")
@@ -388,7 +437,7 @@ class App(tk.Tk):
             return
         d.doctor_id = ids[0]
         database.updateDoctor(d)
-        self.showTable("Doctor", DOCTOR_COLUMNS, [doctorRow(database.grabDoctor(ids[0]))])
+        self.showTable("Doctor", DOCTOR_COLUMNS, lambda id=ids[0]: [doctorRow(database.grabDoctor(id))])
 
     def removeDoctor(self):
         ids = self.askId("Remove doctor", "Doctor ID")
@@ -397,18 +446,19 @@ class App(tk.Tk):
         if not database.doctorExists(ids[0]):
             messagebox.showerror("Not found", "No doctor with that ID.", parent=self)
             return
+        label = self.doctorLabel(ids[0])  # look up the name before it's deleted
         database.deleteDoctor(ids[0])
-        messagebox.showinfo("Removed", f"Removed doctor #{ids[0]}.", parent=self)
+        messagebox.showinfo("Removed", f"Removed doctor {label}.", parent=self)
 
     def displayDoctor(self):
         ids = self.askId("Display doctor", "Doctor ID")
         if ids is None:
             return
-        self.showTable("Doctor", DOCTOR_COLUMNS, [doctorRow(database.grabDoctor(ids[0]))])
+        self.showTable("Doctor", DOCTOR_COLUMNS, lambda id=ids[0]: [doctorRow(database.grabDoctor(id))])
 
     def displayAllDoctors(self):
         # listOfDoctors doesn't load departments, so the column is left blank
-        self.showTable("All doctors", DOCTOR_COLUMNS, [doctorRow(d) for d in database.listOfDoctors()])
+        self.showTable("All doctors", DOCTOR_COLUMNS, lambda: [doctorRow(d) for d in database.listOfDoctors()])
 
     # ------------------------------------------------ department actions
 
@@ -450,10 +500,10 @@ class App(tk.Tk):
         if not database.departmentExists(name):
             messagebox.showerror("Not found", "No department with that name.", parent=self)
             return
-        self.showTable("Department", DEPT_COLUMNS, [deptRow(database.getDepartment(name))])
+        self.showTable("Department", DEPT_COLUMNS, lambda name=name: [deptRow(database.getDepartment(name))])
 
     def displayAllDepartments(self):
-        self.showTable("All departments", DEPT_COLUMNS, [deptRow(d) for d in database.listofDepartments()])
+        self.showTable("All departments", DEPT_COLUMNS, lambda: [deptRow(d) for d in database.listofDepartments()])
 
     # ------------------------------------------------ treats actions
 
@@ -469,7 +519,7 @@ class App(tk.Tk):
             messagebox.showinfo("No change", "Doctor already treats this patient.", parent=self)
             return
         database.doctorNowTreatsPatient(patID, docID)
-        messagebox.showinfo("Done", f"Doctor #{docID} now treats patient #{patID}.", parent=self)
+        messagebox.showinfo("Done", f"Doctor {self.doctorLabel(docID)} now treats patient {self.patientLabel(patID)}.", parent=self)
 
     def stopTreating(self):
         ids = self.askId("Stop treating", "Doctor ID", "Patient ID")
@@ -480,7 +530,7 @@ class App(tk.Tk):
             messagebox.showinfo("No change", "Doctor doesn't treat this patient.", parent=self)
             return
         database.doctorNoLongerTreatsPatient(patID, docID)
-        messagebox.showinfo("Done", f"Doctor #{docID} no longer treats patient #{patID}.", parent=self)
+        messagebox.showinfo("Done", f"Doctor {self.doctorLabel(docID)} no longer treats patient {self.patientLabel(patID)}.", parent=self)
 
     def displayPatientsOfDoctor(self):
         ids = self.askId("Patients treated by doctor", "Doctor ID")
@@ -489,15 +539,20 @@ class App(tk.Tk):
         if not database.doctorExists(ids[0]):
             messagebox.showerror("Not found", "No doctor with that ID.", parent=self)
             return
-        patients = database.getPatientsTreatedByDoctor(ids[0])
-        self.showTable(f"Patients of doctor #{ids[0]}", PATIENT_COLUMNS, [patientRow(p) for p in patients])
+        docID = ids[0]
+        self.showTable(f"Patients of doctor {self.doctorLabel(docID)}", PATIENT_COLUMNS,
+                       lambda: [patientRow(p) for p in database.getPatientsTreatedByDoctor(docID)])
 
     def displayDoctorTreatsPatient(self):
         ids = self.askId("Does doctor treat patient?", "Doctor ID", "Patient ID")
         if ids is None:
             return
         docID, patID = ids
-        answer = "Yes." if database.doctorTreatsPatient(patID, docID) else "No."
+        doc, pat = self.doctorLabel(docID), self.patientLabel(patID)  # raises if either ID is invalid
+        if database.doctorTreatsPatient(patID, docID):
+            answer = f"Yes, doctor {doc} treats patient {pat}."
+        else:
+            answer = f"No, doctor {doc} does not treat patient {pat}."
         messagebox.showinfo("Does doctor treat patient?", answer, parent=self)
 
     # ------------------------------------------------ admin
@@ -509,6 +564,29 @@ class App(tk.Tk):
         self.table.delete(*self.table.get_children())
         messagebox.showinfo("Cleared", "Database cleared.", parent=self)
 
+
+    def reseedDatabase(self):
+        if not messagebox.askyesno("Reseed database",
+                                   "Replace ALL data with freshly seeded sample data? This can't be undone.",
+                                   parent=self):
+            return
+        import seed  # imported here so the app still opens if faker isn't installed
+        self.config(cursor="watch")
+        self.update_idletasks()
+        try:
+            seed.seedDB()
+        finally:
+            self.config(cursor="")
+        self.refresh()
+        messagebox.showinfo("Reseeded", "Database reseeded.", parent=self)
+
+    def runTests(self):
+        if not messagebox.askyesno("Run tests",
+                                   "The tests reseed the database before each test, replacing ALL current data. "
+                                   "Run them?", parent=self):
+            return
+        subprocess.Popen([sys.executable, "-c", RUN_TESTS_CODE], cwd=PROJECT_ROOT,
+                         creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
 
 def run():
     app = App()

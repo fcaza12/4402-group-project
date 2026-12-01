@@ -6,7 +6,7 @@ testCount = 5
 for i in range(testCount):
     num = i + 1
 
-    print(f"=================Running test #{num}")
+    print(f"================= Running test #{num} ======================")
 
     print("Resetting database..")
     seed.seedDB()
