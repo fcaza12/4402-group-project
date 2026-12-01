@@ -4,8 +4,6 @@ from faker import Faker
 import random
 
 fake = Faker()
-fake.seed_instance(1111)
-random.seed(1111)
 
 departmentNames = ["cardiology", "oncology", "pediatrics", "emergency", "neurology", "radiology", "icu"]
 buildingWings = ["A", "B", "C"]
@@ -14,6 +12,14 @@ patients : list[database.Patient] = []
 doctors : list[database.Doctor] = []
 
 def seedDB():
+    fake.seed_instance(1111)
+    fake.unique.clear()
+    random.seed(1111)
+
+    depts.clear()
+    patients.clear()
+    doctors.clear()
+
     database.clearDatabase()
     seedDepartments()
     seedPatients()

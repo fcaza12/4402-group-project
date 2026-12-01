@@ -39,17 +39,24 @@ def connect():
 def runSql(path, display=False):
     conn = connect()
 
-    with open(path) as file:
-        text = file.read()
+    try:
+        with open(path) as file:
+            text = file.read()
 
-        if display:
-            cursor = conn.execute(text)
-            print(text)
+            if display:
+                print(text)
 
-            for row in cursor.fetchall():
-                print(row)
-        else:
-            conn.executescript(text)
+                cursor = conn.execute(text)
+                
+                for row in cursor.fetchall():
+                    print(row)
+            else:
+                conn.executescript(text)
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+    finally:
+        conn.close()
 
     conn.close()
 

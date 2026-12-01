@@ -1,4 +1,5 @@
-SELECT doctor_name
+-- Select doctors in the cardiology department
+SELECT doctor_id, doctor_name
 FROM doctors as d
 WHERE EXISTS (
     SELECT *
