@@ -1,7 +1,7 @@
 import sqlite3
-
 from datetime import date
 
+DEBUG = False
 databaseInitialized = False
 
 class Patient:
@@ -36,30 +36,49 @@ def connect():
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
-def initDB() :
+def runSql(path, display=False):
     conn = connect()
-    print('Initializing database...')
-    with open("schema.sql", "r") as file:
-        text = file.read()
-        conn.executescript(text)
-        global databaseInitialized
-        databaseInitialized = True
+
+    try:
+        with open(path) as file:
+            text = file.read()
+
+            if display:
+                print(text)
+
+                cursor = conn.execute(text)
+
+                for row in cursor.fetchall():
+                    print(row)
+            else:
+                conn.executescript(text)
+            
+            conn.commit()
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+    finally:
+        conn.close()
+
     conn.close()
+
+def initDB() :
+    print('Initializing database...')
+    runSql("sql/schema.sql")
+    global databaseInitialized
+    databaseInitialized = True
 
 
 def destroyDB() :
-    conn = connect()
-    with open("clear.sql", "r") as file:
-        text = file.read()
-        conn.executescript(text)
-        global databaseInitialized
-        databaseInitialized = False
-    conn.close()
+    runSql("sql/clear.sql")
+    global databaseInitialized
+    databaseInitialized = False
 
 def insertPatient(patient : Patient) -> Patient:
     Patient()
 
-    print("inserting patient...")
+    if DEBUG:
+        print("inserting patient...")
 
     conn = connect()
     try:
@@ -75,7 +94,10 @@ def insertPatient(patient : Patient) -> Patient:
         newPatientID = cursor.lastrowid
         patient.patient_id = newPatientID
         conn.commit()
-        print("new patient id: ", patient.patient_id)
+
+        if DEBUG:
+            print("new patient id: ", patient.patient_id)
+        
         return patient
 
     except sqlite3.Error as e:
@@ -90,7 +112,9 @@ def updatePatient(patient: Patient) -> Patient:
     conn = connect()
     try:
         if patient.patient_name is not None:
-            print("Updating patient name...")
+            if DEBUG:
+                print("Updating patient name...")
+            
             cursor = conn.execute(
                 """
                 UPDATE patients SET patient_name = ? WHERE patient_id = ?
@@ -164,7 +188,10 @@ def insertDoctor(doctor : Doctor):
             )
 
         conn.commit()
-        print("new doctor id: ", doctor.doctor_id)
+
+        if DEBUG:
+            print("new doctor id: ", doctor.doctor_id)
+        
         return doctor
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
@@ -308,7 +335,8 @@ def grabDoctor(doctorID : int) -> Doctor:
             doctor.doctor_is_male = row[3]
             doctor.doctor_salary = row[4]
 
-        print("getting doctor dept..")
+        if DEBUG:
+            print("getting doctor dept..")
 
         cursor = conn.execute(
             """
@@ -369,7 +397,10 @@ def insertDept(dept : Dept) -> Dept:
         )
 
         conn.commit()
-        print("new dept name: ", dept.dept_name)
+
+        if DEBUG:
+            print("new dept name: ", dept.dept_name)
+        
         return dept
 
     except sqlite3.Error as e:
@@ -565,7 +596,10 @@ def getPatientsTreatedByDoctor(doctorID : int) -> list[Patient]:
             patient.patient_dob = row[3]
             patient.patient_is_male = row[4]
             patients.append(patient)
-        print("getting patients treats by doctor. size: ", len(patients))
+
+        if DEBUG:
+            print("getting patients treats by doctor. size: ", len(patients))
+        
         return patients
 
     except sqlite3.Error as e:
@@ -659,10 +693,8 @@ def isCorrectFormat(dateString) -> bool :
 
 def clearDatabase():
     try:
-        with sqlite3.connect("database.db") as conn:
-            with open("clear.sql", "r") as f:
-                conn.executescript(f.read())
-                initDB()
+        destroyDB()
+        initDB()
 
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")

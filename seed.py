@@ -1,6 +1,9 @@
+# Library for seeding the database
 import database
 from faker import Faker
 import random
+
+fake = Faker()
 
 departmentNames = ["cardiology", "oncology", "pediatrics", "emergency", "neurology", "radiology", "icu"]
 buildingWings = ["A", "B", "C"]
@@ -9,6 +12,14 @@ patients : list[database.Patient] = []
 doctors : list[database.Doctor] = []
 
 def seedDB():
+    fake.seed_instance(1111)
+    fake.unique.clear()
+    random.seed(1111)
+
+    depts.clear()
+    patients.clear()
+    doctors.clear()
+
     database.clearDatabase()
     seedDepartments()
     seedPatients()
@@ -16,8 +27,6 @@ def seedDB():
     seedTreats()
 
 def seedDepartments():
-    fake = Faker()
-
     for _ in range(len(departmentNames)):
         dept : database.Dept = database.Dept()
         dept.dept_name = departmentNames[_]
@@ -27,7 +36,6 @@ def seedDepartments():
 
 
 def seedPatients():
-    fake = Faker()
     for _ in range(100):
         patient : database.Patient = database.Patient()
         patient.patient_name = fake.name()
@@ -37,7 +45,6 @@ def seedPatients():
         patients.append(database.insertPatient(patient))
 
 def seedDoctors():
-    fake = Faker()
     for _ in range(25):
         doctor: database.Doctor = database.Doctor()
         doctor.doctor_name = fake.name()
@@ -51,7 +58,7 @@ def seedDoctors():
 def seedTreats():
     for _ in range(len(patients)):
         patient: database.Patient = patients[_]
-        print(_)
+    #    print(_)
         for __ in range(random.randint(1, 3)):
             doctor: database.Doctor = doctors[random.randint(0, len(doctors) - 1)]
             database.doctorNowTreatsPatient(patient.patient_id, doctor.doctor_id)
