@@ -6,7 +6,7 @@ Step 0: Install [uv](https://docs.astral.sh/uv/getting-started/installation/) so
 
 Step 1: Clone the Repository
 ```
-git clone https://github.com/fcaza12/4402-group-project
+git clone [Repository URL Here]
 ```
 
 Step 2: Navigate into the project
